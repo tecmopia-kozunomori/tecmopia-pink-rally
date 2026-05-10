@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>テクモピア - ぴんくの探検ラリー</title>
+    <style>
+        :root { 
+            --main-bg: #fff5f8; 
+            --container-bg: #ffffff;
+            --primary: #ff8ab4; 
+            --accent: #ff4081; 
+            --staff: #66bb6a; 
+            --text: #5d4037;
+        }
+        
+        body { 
+            font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; 
+            background-color: var(--main-bg); 
+            margin: 0; 
+            color: var(--text);
+        }
+
+        .container { 
+            max-width: 480px; 
+            margin: 0 auto; 
+            min-height: 100vh; 
+            background: var(--container-bg); 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 0 0 15px rgba(255, 138, 180, 0.2);
+        }
+
+        .header { 
+            background: white;
+            color: var(--primary); 
+            padding: 40px 20px; 
+            text-align: center; 
+            border-bottom: 5px solid var(--main-bg);
+        }
+        .header h1 { margin: 0; font-size: 1.6rem; font-weight: 900; }
+        .header p { margin: 8px 0 0; font-size: 0.9rem; color: #f48fb1; font-weight: bold; }
+
+        .screen { 
+            display: none; 
+            padding: 30px 20px; 
+            flex-grow: 1; 
+            animation: fadeIn 0.4s ease-out;
+        }
+        .active { display: flex; flex-direction: column; align-items: center; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        .stamp-rally { display: flex; justify-content: space-around; width: 100%; margin: 35px 0; }
+        .stamp { 
+            width: 130px; height: 130px; 
+            border: 3px solid #fce4ec; 
+            border-radius: 30px; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            background: #fff; 
+            transition: 0.4s; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+        .stamp.on { 
+            border: 4px solid var(--primary); 
+            background: #fff; 
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(255, 138, 180, 0.2);
+        }
+        .stamp-icon { font-size: 3.5rem; margin-bottom: 5px; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.1)); }
+        .stamp small { font-size: 0.75rem; color: #888; font-weight: bold; }
+        .stamp.on small { color: var(--primary); }
+
+        .btn { 
+            border: none; padding: 20px; width: 90%; border-radius: 15px; 
+            font-size: 1.2rem; font-weight: bold; color: white; cursor: pointer; 
+            transition: 0.3s; box-shadow: 0 4px 0 #d81b60; 
+            background: var(--primary);
+            text-decoration: none; text-align: center;
+        }
+        .btn:active { transform: translateY(3px); box-shadow: none; }
+        .btn:disabled { background: #eee; color: #bbb; box-shadow: 0 4px 0 #ddd; }
+        .btn-staff { background: var(--staff); box-shadow: 0 4px 0 #388e3c; margin-top: 40px; }
+
+        #garapon-stage { position: relative; width: 180px; height: 180px; margin: 40px 0; }
+        #garapon-unit {
+            width: 100%; height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="%23ff8ab4" stroke-width="5" stroke-dasharray="10,5"/><circle cx="50" cy="50" r="35" fill="%23fff" stroke="%23ff8ab4" stroke-width="2"/></svg>') center center no-repeat;
+            background-size: contain;
+            display: flex; justify-content: center; align-items: center; font-size: 4.5rem;
+            transition: transform 0.1s linear;
+        }
+        .spin-anime { animation: rotate 0.1s infinite linear; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .result-box { 
+            display: none; border: 3px solid var(--primary); border-radius: 20px; 
+            padding: 25px; background: white; margin-top: 20px; width: 90%; box-sizing: border-box;
+        }
+        .result-header { font-size: 1.6rem; color: var(--accent); font-weight: 900; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>TECMOPIA</h1>
+        <p>〜 探検スタンプラリー 〜</p>
+    </div>
+
+    <div id="screen-rally" class="screen active">
+        <div class="stamp-rally">
+            <div id="st-1" class="stamp"><span class="stamp-icon">🔑</span><small>B1ミニクレ</small></div>
+            <div id="st-2" class="stamp"><span class="stamp-icon">🎮</span><small>3Fテクモピア</small></div>
+        </div>
+        <p id="rally-hint" style="text-align:center; font-weight:bold; color:var(--primary);">
+            お店を回ってスタンプをあつめよう！
+        </p>
+        <button id="to-check-btn" class="btn" disabled onclick="showScreen('screen-check')">2箇所達成！スタッフ確認へ</button>
+    </div>
+
+    <div id="screen-check" class="screen" style="text-align:center;">
+        <h3 style="color:var(--primary);">スタッフ確認</h3>
+        <p>3Fカウンターのスタッフに<br>この画面を見せてね！</p>
+        <div style="font-size: 5rem; margin: 20px; animation: bounce 2s infinite;">🌸</div>
+        <button class="btn btn-staff" onclick="staffApprove()">スタッフが確認しました</button>
+        <button style="background:none; border:none; color:#bbb; margin-top:30px; cursor:pointer;" onclick="showScreen('screen-rally')">←もどる</button>
+    </div>
+
+    <div id="screen-garapon" class="screen" style="text-align:center;">
+        <h3 style="color:var(--primary);">ドキドキ！ガラポン</h3>
+        <div id="garapon-stage"><div id="garapon-unit">🎡</div></div>
+        <button id="draw-btn" class="btn" onclick="runGarapon()">ガラポンを回す！</button>
+        
+        <div id="result-area" class="result-box">
+            <h2 id="result-grade" class="result-header"></h2>
+            <p id="result-desc" style="font-weight:bold;"></p>
+            <hr style="border: 1px solid var(--main-bg); margin: 20px 0;">
+            <p style="font-size:0.8rem; color:#999;">この画面をスタッフに見せてね！</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ★ 最新のGAS管理用URLに更新済み
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbySrqbkG3sX5kzAZwshkQMOR6M1J2bkXPOtfzHzFs-x6d-rWT23nPHBN8W-hwWAm79lzQ/exec";
+    
+    const stamps = JSON.parse(localStorage.getItem('tp_stamps')) || [];
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+
+    if (id && !stamps.includes(id) && stamps.length < 2) {
+        stamps.push(id);
+        localStorage.setItem('tp_stamps', JSON.stringify(stamps));
+    }
+
+    function updateUI() {
+        stamps.forEach(s => {
+            const el = document.getElementById(`st-${s}`);
+            if (el) el.classList.add('on');
+        });
+        if (stamps.length >= 2) {
+            document.getElementById('to-check-btn').disabled = false;
+        }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function staffApprove() {
+        if(confirm("スタッフ確認：ガラポンを開始しますか？")) showScreen('screen-garapon');
+    }
+
+    function runGarapon() {
+        const btn = document.getElementById('draw-btn');
+        const unit = document.getElementById('garapon-unit');
+        btn.disabled = true;
+        btn.innerText = "まわってるよ...";
+        unit.classList.add('spin-anime');
+
+        setTimeout(() => {
+            unit.classList.remove('spin-anime');
+            const rand = Math.random() * 100;
+            let res = { g: "", d: "", c: "⚪" };
+
+            // 等級の判定
+            if (rand < 3) res = { g: "1等", d: "金：クレーンゲーム6プレイ無料", c: "🟡" };
+            else if (rand < 8) res = { g: "2等", d: "銀：メダル50枚セット ＋ 増量券", c: "🔘" };
+            else if (rand < 15) res = { g: "3等", d: "赤：クレーンゲーム3プレイ無料", c: "🔴" };
+            else if (rand < 25) res = { g: "4等", d: "黄：メダル30枚セット ＋ 増量券", c: "🟡" };
+            else if (rand < 40) res = { g: "5等", d: "ピンク：クレーンゲーム1プレイ無料", c: "🌸" };
+            else if (rand < 60) res = { g: "6等", d: "水色：メダル10枚セット ＋ 増量券", c: "💎" };
+            else res = { g: "7等", d: "白：クレーンゲーム1プレイ増量券", c: "⚪" };
+
+            unit.innerText = res.c;
+            document.getElementById('result-grade').innerText = "✨ " + res.g + " ✨";
+            document.getElementById('result-desc').innerText = res.d;
+            document.getElementById('result-area').style.display = 'block';
+
+            // スプレッドシートに送信
+            saveResultToSheet(res.g);
+
+            localStorage.setItem('tp_used', new Date().toLocaleDateString());
+            localStorage.removeItem('tp_stamps'); 
+        }, 2000);
+    }
+
+    // スプレッドシート送信用の関数
+    function saveResultToSheet(grade) {
+        fetch(`${GAS_URL}?grade=${encodeURIComponent(grade)}`, { mode: 'no-cors' })
+          .then(() => console.log("スプレッドシートへの記録リクエストを送信しました"))
+          .catch(err => console.error("通信エラー:", err));
+    }
+
+    if (localStorage.getItem('tp_used') === new Date().toLocaleDateString()) {
+        document.body.innerHTML = "<div style='padding:100px 20px; text-align:center; color:#ff8ab4;'><h2>🌸</h2><h2>本日は終了しました</h2><p>また遊びにきてね！</p></div>";
+    } else {
+        updateUI();
+    }
+</script>
+</body>
+</html>
